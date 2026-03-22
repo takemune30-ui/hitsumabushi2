@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="暇つぶし">
+<title>暇つぶしルーレット</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,BlinkMacSystemFont,'Hiragino Sans','Hiragino Kaku Gothic ProN','Noto Sans JP',sans-serif;background:#f5f5f0;min-height:100vh;padding:20px 16px 48px}
+  .app{max-width:480px;margin:0 auto}
+  h1{font-size:20px;font-weight:700;color:#1a1a1a;margin-bottom:16px;text-align:center}
+  .stats-row{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:20px}
+  .stat-card{background:#fff;border-radius:12px;padding:12px 8px;text-align:center;border:1px solid #e8e8e0}
+  .stat-label{font-size:11px;color:#999;margin-bottom:4px}
+  .stat-val{font-size:22px;font-weight:700;color:#1a1a1a}
+  .sec-label{font-size:12px;font-weight:600;color:#999;margin-bottom:8px}
+  .dur-tabs{display:flex;gap:8px;margin-bottom:20px}
+  .dtab{flex:1;padding:10px 0;font-size:14px;font-weight:600;border:1px solid #ddd;border-radius:10px;background:#fff;color:#999;cursor:pointer;font-family:inherit;text-align:center;transition:all 0.15s}
+  .dtab.active{background:#EEEDFE;color:#3C3489;border-color:#AFA9EC}
+  .result-box{background:#fff;border:1px solid #e8e8e0;border-radius:18px;padding:28px 20px;text-align:center;margin-bottom:14px;min-height:140px;display:flex;flex-direction:column;align-items:center;justify-content:center}
+  .r-emoji{font-size:40px;margin-bottom:10px;line-height:1}
+  .r-text{font-size:20px;font-weight:700;color:#1a1a1a;line-height:1.4}
+  .r-dur{margin-top:12px;font-size:12px;padding:4px 16px;border-radius:20px;background:#EEEDFE;color:#3C3489;border:1px solid #AFA9EC;display:inline-block;font-weight:600}
+  .btn-row{display:flex;gap:8px;margin-bottom:20px}
+  .spin-btn{flex:1;padding:15px;font-size:15px;font-weight:700;background:#1a1a1a;color:#fff;border:none;border-radius:12px;cursor:pointer;font-family:inherit;transition:transform 0.1s,opacity 0.15s}
+  .spin-btn:active{transform:scale(0.97)}
+  .spin-btn:disabled{opacity:0.4}
+  .done-btn{padding:15px 16px;font-size:13px;background:#EAF3DE;color:#27500A;border:1px solid #97C459;border-radius:12px;cursor:pointer;font-weight:700;white-space:nowrap;font-family:inherit;transition:background 0.15s}
+  .done-btn:active{background:#C0DD97}
+  .done-btn:disabled{opacity:0.35;cursor:default}
+  .badges-grid{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:20px}
+  .bdg{display:flex;align-items:center;gap:5px;padding:6px 11px;border-radius:10px;border:1px solid #e8e8e0;background:#f9f9f5}
+  .bdg.earned{background:#FAEEDA;border-color:#EF9F27}
+  .bdg.earned .bn{color:#633806}
+  .bn{font-size:11px;font-weight:600;color:#bbb}
+  .be{font-size:14px}
+  hr{border:none;border-top:1px solid #e8e8e0;margin:16px 0}
+  .items-list{display:flex;flex-direction:column;gap:6px;margin-bottom:14px}
+  .item-row{display:flex;align-items:center;gap:8px;background:#fff;border:1px solid #e8e8e0;border-radius:10px;padding:10px 12px}
+  .ie{font-size:16px;width:22px;text-align:center;flex-shrink:0}
+  .iname{flex:1;font-size:14px;color:#1a1a1a}
+  .idur{font-size:11px;color:#3C3489;background:#EEEDFE;padding:3px 9px;border-radius:20px;flex-shrink:0;font-weight:600}
+  .idel{background:none;border:none;color:#ccc;cursor:pointer;font-size:16px;padding:0;line-height:1;flex-shrink:0}
+  .idel:active{color:#c0392b}
+  .add-row{display:flex;gap:6px}
+  .add-input{flex:1;min-width:0;padding:10px 12px;font-size:14px;border:1px solid #ddd;border-radius:10px;background:#fff;color:#1a1a1a;font-family:inherit}
+  .add-sel{padding:10px 8px;font-size:13px;border:1px solid #ddd;border-radius:10px;background:#fff;color:#1a1a1a;font-family:inherit;flex-shrink:0}
+  .add-btn{padding:10px 16px;font-size:14px;font-weight:600;background:#1a1a1a;color:#fff;border:none;border-radius:10px;cursor:pointer;font-family:inherit;flex-shrink:0}
+  .add-btn:active{opacity:0.75}
+  .count{color:#bbb;font-weight:400}
+  .toast{position:fixed;bottom:32px;left:50%;transform:translateX(-50%);background:#1a1a1a;color:#fff;padding:11px 22px;border-radius:22px;font-size:14px;font-weight:600;opacity:0;transition:opacity 0.3s;pointer-events:none;white-space:nowrap;z-index:999}
+  .toast.show{opacity:1}
+  @keyframes pop{0%,100%{transform:scale(1)}50%{transform:scale(1.04)}}
+  .popping{animation:pop 0.2s ease 3}
+</style>
+</head>
+<body>
+<div class="app">
+  <h1>暇つぶしルーレット</h1>
+
+  <div class="stats-row">
+    <div class="stat-card"><div class="stat-label">合計ポイント</div><div class="stat-val" id="pts">0</div></div>
+    <div class="stat-card"><div class="stat-label">今日の達成</div><div class="stat-val" id="today">0</div></div>
+    <div class="stat-card"><div class="stat-label">連続日数 🔥</div><div class="stat-val" id="streak">0</div></div>
+  </div>
+
+  <div class="sec-label">取り組む時間</div>
+  <div class="dur-tabs" id="durTabs"></div>
+
+  <div class="result-box" id="resultBox">
+    <div class="r-emoji" id="rEmoji">🎲</div>
+    <div class="r-text" id="rText">ボタンを押してね</div>
+    <div id="rDur"></div>
+  </div>
+
+  <div class="btn-row">
+    <button class="spin-btn" id="spinBtn" onclick="spin()">ランダムに決める！</button>
+    <button class="done-btn" id="doneBtn" onclick="markDone()" disabled>達成！ +10pt</button>
+  </div>
+
+  <div class="sec-label">獲得バッジ</div>
+  <div class="badges-grid" id="badgesGrid"></div>
+
+  <hr>
+  <div class="sec-label" style="margin-bottom:8px">やること一覧 <span class="count" id="countLabel"></span></div>
+  <div class="items-list" id="itemsList"></div>
+  <div class="add-row">
+    <input class="add-input" id="addInput" placeholder="新しい項目..." maxlength="20">
+    <select class="add-sel" id="addDur">
+      <option value="3">3分</option>
+      <option value="5">5分</option>
+      <option value="8">8分</option>
+    </select>
+    <button class="add-btn" onclick="addItem()">追加</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const DURS = [3, 5, 8];
+const DURL = {3:"3分", 5:"5分", 8:"8分"};
+
+const BADGE_DEFS = [
+  {id:"first",  name:"はじめの一歩", emoji:"🌱", cond:s=>s.total>=1},
+  {id:"five",   name:"5回達成",      emoji:"⭐", cond:s=>s.total>=5},
+  {id:"ten",    name:"10回達成",     emoji:"🏅", cond:s=>s.total>=10},
+  {id:"twenty", name:"20回達成",     emoji:"🥇", cond:s=>s.total>=20},
+  {id:"s3",     name:"3日連続",      emoji:"🔥", cond:s=>s.streak>=3},
+  {id:"s7",     name:"一週間",       emoji:"🎯", cond:s=>s.streak>=7},
+  {id:"alldur", name:"全時間制覇",   emoji:"🌈", cond:s=>DURS.every(d=>(s.durDone||{})[d])},
+  {id:"quick",  name:"すきま名人",   emoji:"⚡", cond:s=>(s.durDone||{})[3]},
+];
+
+const DEFAULT_ITEMS = [
+  // 3分（元1分 → 3分 + 元3分そのまま）
+  {id:1,  text:"深呼吸を10回する",    emoji:"🌬️", dur:3},
+  {id:2,  text:"コップを洗う",         emoji:"🥛",  dur:3},
+  {id:3,  text:"ゴミを1つ拾って捨てる",emoji:"🗑️", dur:3},
+  {id:4,  text:"窓の外を眺める",       emoji:"🪟",  dur:3},
+  {id:5,  text:"目を閉じて休む",       emoji:"😌",  dur:3},
+  {id:6,  text:"水を一杯飲む",         emoji:"💧",  dur:3},
+  {id:7,  text:"靴を揃える",           emoji:"👟",  dur:3},
+  {id:8,  text:"一言日記を書く",       emoji:"✏️",  dur:3},
+  {id:9,  text:"今日の天気を確認",     emoji:"🌤️",  dur:3},
+  {id:10, text:"首をゆっくり回す",     emoji:"🔄",  dur:3},
+  {id:11, text:"机の上を片付ける",     emoji:"📋",  dur:3},
+  {id:12, text:"財布の中を整理する",   emoji:"👛",  dur:3},
+  {id:13, text:"シンクを軽く磨く",     emoji:"✨",  dur:3},
+  {id:14, text:"部屋のゴミを集める",   emoji:"🧺",  dur:3},
+  {id:15, text:"今日の予定を確認する", emoji:"📅",  dur:3},
+  {id:16, text:"ニュース見出しを読む", emoji:"📰",  dur:3},
+  {id:17, text:"引き出しを一段整理",   emoji:"🗂️",  dur:3},
+  {id:18, text:"脱いだ服をたたむ",     emoji:"👕",  dur:3},
+  {id:19, text:"スクワット20回",       emoji:"🏋️",  dur:3},
+  {id:20, text:"階段を2往復する",      emoji:"🪜",  dur:3},
+  // 5分（元5分そのまま）
+  {id:21, text:"洗面台を拭く",         emoji:"🪥",  dur:5},
+  {id:22, text:"植物に水やりをする",   emoji:"🪴",  dur:5},
+  {id:23, text:"冷蔵庫を軽く整理",     emoji:"🥦",  dur:5},
+  {id:24, text:"床をほうきで掃く",     emoji:"🧹",  dur:5},
+  {id:25, text:"漢字を5つ書く",        emoji:"🖊️",  dur:5},
+  {id:26, text:"棚の上を拭く",         emoji:"🧻",  dur:5},
+  {id:27, text:"短い記事を読む",       emoji:"📄",  dur:5},
+  {id:28, text:"好きな動画を一本見る", emoji:"📱",  dur:5},
+  {id:29, text:"ストレッチ（上半身）", emoji:"🤸",  dur:5},
+  {id:30, text:"足首と膝をほぐす",     emoji:"🦵",  dur:5},
+  // 8分（新規）
+  {id:31, text:"洗い物をする",         emoji:"🍽️",  dur:8},
+  {id:32, text:"テーブルと椅子を拭く", emoji:"🪣",  dur:8},
+  {id:33, text:"本を少し読む",         emoji:"📚",  dur:8},
+  {id:34, text:"パズルを一問解く",     emoji:"🧩",  dur:8},
+  {id:35, text:"折り紙を一つ折る",     emoji:"🦢",  dur:8},
+  {id:36, text:"窓ガラスを一枚拭く",   emoji:"🪟",  dur:8},
+  {id:37, text:"今日の振り返りを書く", emoji:"📝",  dur:8},
+  {id:38, text:"全身ストレッチ",       emoji:"🧘",  dur:8},
+  {id:39, text:"引き出しを一つ整理",   emoji:"📦",  dur:8},
+  {id:40, text:"玄関まわりを片付ける", emoji:"🚪",  dur:8},
+];
+
+let nextId = 41;
+
+function loadState() {
+  try {
+    const s = localStorage.getItem("himatsubu_state_v2");
+    return s ? JSON.parse(s) : {total:0,streak:0,points:0,todayCount:0,durDone:{},lastDate:null,earnedBadges:[]};
+  } catch(e) {
+    return {total:0,streak:0,points:0,todayCount:0,durDone:{},lastDate:null,earnedBadges:[]};
+  }
+}
+function loadItems() {
+  try {
+    const s = localStorage.getItem("himatsubu_items_v2");
+    if (s) {
+      const parsed = JSON.parse(s);
+      if (parsed.length > 0) nextId = Math.max(...parsed.map(i=>i.id)) + 1;
+      return parsed;
+    }
+  } catch(e) {}
+  return DEFAULT_ITEMS.map(i=>({...i}));
+}
+function saveState() { try { localStorage.setItem("himatsubu_state_v2", JSON.stringify(state)); } catch(e) {} }
+function saveItems() { try { localStorage.setItem("himatsubu_items_v2", JSON.stringify(items)); } catch(e) {} }
+
+let state = loadState();
+let items = loadItems();
+let activeDur = "all";
+let currentItem = null;
+
+// 日付変わっていたら今日カウントリセット
+(function(){
+  const today = new Date().toDateString();
+  if (state.lastDate !== today && state.lastDate !== null) {
+    state.todayCount = 0;
+    saveState();
+  }
+})();
+
+function getFiltered() {
+  return activeDur === "all" ? items : items.filter(i => i.dur === Number(activeDur));
+}
+
+function renderDurTabs() {
+  let h = `<button class="dtab${activeDur==="all"?" active":""}" onclick="setDur('all')">すべて</button>`;
+  DURS.forEach(d => {
+    h += `<button class="dtab${activeDur==d?" active":""}" onclick="setDur(${d})">⏱ ${DURL[d]}</button>`;
+  });
+  document.getElementById("durTabs").innerHTML = h;
+}
+
+function setDur(d) { activeDur = d; resetResult(); renderDurTabs(); renderItems(); }
+
+function resetResult() {
+  currentItem = null;
+  document.getElementById("rEmoji").textContent = "🎲";
+  document.getElementById("rText").textContent = "ボタンを押してね";
+  document.getElementById("rDur").innerHTML = "";
+  document.getElementById("doneBtn").disabled = true;
+  document.getElementById("spinBtn").textContent = "ランダムに決める！";
+  document.getElementById("spinBtn").disabled = false;
+}
+
+function spin() {
+  const pool = getFiltered();
+  if (!pool.length) {
+    document.getElementById("rEmoji").textContent = "😅";
+    document.getElementById("rText").textContent = "該当する項目がありません";
+    document.getElementById("rDur").innerHTML = "";
+    document.getElementById("doneBtn").disabled = true;
+    return;
+  }
+  const btn = document.getElementById("spinBtn");
+  btn.disabled = true;
+  let c = 0;
+  const iv = setInterval(() => {
+    const r = pool[Math.floor(Math.random() * pool.length)];
+    document.getElementById("rEmoji").textContent = r.emoji;
+    document.getElementById("rText").textContent = r.text;
+    c++;
+    if (c >= 20) {
+      clearInterval(iv);
+      currentItem = pool[Math.floor(Math.random() * pool.length)];
+      showResult(currentItem);
+      btn.disabled = false;
+      btn.textContent = "もう一度！";
+      document.getElementById("doneBtn").disabled = false;
+    }
+  }, 75);
+}
+
+function showResult(item) {
+  const rb = document.getElementById("resultBox");
+  rb.classList.add("popping");
+  setTimeout(() => rb.classList.remove("popping"), 700);
+  document.getElementById("rEmoji").textContent = item.emoji;
+  document.getElementById("rText").textContent = item.text;
+  document.getElementById("rDur").innerHTML = `<span class="r-dur">⏱ ${DURL[item.dur]}</span>`;
+}
+
+function markDone() {
+  if (!currentItem) return;
+  state.total++;
+  state.points += 10;
+  state.todayCount++;
+  state.durDone[currentItem.dur] = true;
+  const today = new Date().toDateString();
+  if (state.lastDate !== today) {
+    const yesterday = new Date(Date.now() - 86400000).toDateString();
+    state.streak = (state.lastDate === yesterday) ? state.streak + 1 : 1;
+    state.lastDate = today;
+  }
+  document.getElementById("pts").textContent = state.points;
+  document.getElementById("today").textContent = state.todayCount;
+  document.getElementById("streak").textContent = state.streak;
+  saveState();
+  checkBadges();
+  showToast("🎉 +10pt おつかれさまでした！");
+  currentItem = null;
+  resetResult();
+}
+
+function checkBadges() {
+  BADGE_DEFS.forEach(b => {
+    if (!state.earnedBadges.includes(b.id) && b.cond(state)) {
+      state.earnedBadges.push(b.id);
+      setTimeout(() => showToast("🏅 バッジ獲得：" + b.name), 1000);
+    }
+  });
+  saveState();
+  renderBadges();
+}
+
+function renderBadges() {
+  document.getElementById("badgesGrid").innerHTML = BADGE_DEFS.map(b => {
+    const e = state.earnedBadges.includes(b.id);
+    return `<div class="bdg${e?" earned":""}"><span class="be" style="opacity:${e?1:0.25}">${b.emoji}</span><span class="bn">${b.name}</span></div>`;
+  }).join("");
+}
+
+function renderItems() {
+  const pool = getFiltered();
+  document.getElementById("countLabel").textContent = `（${pool.length}件）`;
+  if (!pool.length) {
+    document.getElementById("itemsList").innerHTML = `<div style="font-size:13px;color:#bbb;padding:8px 0">該当なし</div>`;
+    return;
+  }
+  document.getElementById("itemsList").innerHTML = pool.map(item =>
+    `<div class="item-row">
+      <span class="ie">${item.emoji}</span>
+      <span class="iname">${item.text}</span>
+      <span class="idur">⏱ ${DURL[item.dur]}</span>
+      <button class="idel" onclick="delItem(${item.id})">✕</button>
+    </div>`
+  ).join("");
+}
+
+function delItem(id) {
+  items = items.filter(i => i.id !== id);
+  saveItems();
+  renderItems();
+}
+
+function addItem() {
+  const inp = document.getElementById("addInput");
+  const txt = inp.value.trim();
+  if (!txt) return;
+  const dur = Number(document.getElementById("addDur").value);
+  const emojis = ["⭐","🌟","🎯","🌈","✨","🌸","🍀","🦋","🎪","🎨"];
+  items.push({ id: nextId++, text: txt, emoji: emojis[Math.floor(Math.random() * emojis.length)], dur });
+  inp.value = "";
+  saveItems();
+  renderItems();
+}
+
+document.getElementById("addInput").addEventListener("keydown", e => { if (e.key === "Enter") addItem(); });
+
+function showToast(msg) {
+  const t = document.getElementById("toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  setTimeout(() => t.classList.remove("show"), 2500);
+}
+
+// 初期描画
+document.getElementById("pts").textContent = state.points;
+document.getElementById("today").textContent = state.todayCount;
+document.getElementById("streak").textContent = state.streak;
+renderDurTabs();
+renderItems();
+renderBadges();
+</script>
+</body>
+</html>
